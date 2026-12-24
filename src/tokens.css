@@ -1,0 +1,19 @@
+/* Every colour, corner and font in KBP. Edit here to restyle the whole app. */
+:root {
+  --bg: #2E2A4F;            /* night purple */
+  --surface: #38345F;       /* cards */
+  --control: #4C4777;       /* unselected buttons, inputs */
+  --control-edge: #27234A;
+  --text: #FFF8F0;          /* cream */
+  --muted: #CFC8E8;
+  --ink: #2E2A4F;           /* text on light fills */
+  --selected: #B5DCD1;      /* light teal */
+  --selected-edge: #6FA89B;
+  --correct: #A8EB6E;       /* leaf green, only for correct answers */
+  --win: #F7C9A8;           /* peach */
+  --teal: #4E9491; --teal-dark: #2F6163;
+  --coral: #D9776A; --coral-dark: #B55A5F; --coral-light: #F2A98F;
+  --gold: #D9A55B; --gold-dark: #B98545; --gold-light: #F0CB8A;
+  --radius-s: 14px; --radius-m: 22px; --radius-l: 28px;
+  --font: 'Outfit', system-ui, sans-serif;
+}

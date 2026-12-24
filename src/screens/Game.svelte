@@ -1,0 +1,49 @@
+<script>
+  import { when, locked } from '../lib.js';
+  let { game, data, now, go } = $props();
+  let about = $state(false);
+  const isLocked = $derived(locked(game, now));
+
+  function label(c) {
+    if (c.status === 'settled') return c.entry ? 'See my result' : 'See the answers';
+    if (c.status === 'refunded') return 'Abandoned';
+    if (c.entry) return 'Joined · view my picks';
+    return isLocked ? 'Locked' : `Join for ${c.fee} beans`;
+  }
+</script>
+
+<main class="screen">
+  <div class="between">
+    <button class="round" aria-label="Back" onclick={() => go('')}>←</button>
+    <button class="round" aria-label="About this game" onclick={() => (about = true)}>i</button>
+  </div>
+  <div>
+    <h1>{game.title}</h1>
+    <p class="muted">{isLocked ? 'Locked' : `Everything locks ${when(game.locks_at)}`}</p>
+  </div>
+  {#each game.contests as c (c.id)}
+    <section class="card">
+      <div class="between" style="align-items: flex-start">
+        <div>
+          <div style="font-size: 20px; font-weight: 500">{c.title}</div>
+          <p class="muted" style="font-size: 13px">{c.questions.length} question{c.questions.length > 1 ? 's' : ''} · {c.fee} beans to join</p>
+        </div>
+        <div style="text-align: right"><div class="win" style="font-size: 26px; font-weight: 300">{c.pool}</div><div class="muted" style="font-size: 13px">in pool</div></div>
+      </div>
+      <button class="primary" style="min-height: 48px; font-size: 15px; {c.entry ? 'background: var(--selected)' : ''}"
+        disabled={c.status === 'refunded' || (isLocked && !c.entry && c.status === 'open')}
+        onclick={() => go('contest/' + c.id)}>{label(c)}</button>
+    </section>
+  {/each}
+</main>
+
+{#if about}
+  <div class="scrim" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) about = false; }}>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="About {game.title}">
+      <h2 style="margin: 0; font-size: 26px">About this game</h2>
+      {#if game.info}<p style="white-space: pre-line">{game.info}</p>{/if}
+      <p>All contests lock {when(game.locks_at)}. Results are settled after it ends.</p>
+      <button class="primary" onclick={() => (about = false)}>Got it</button>
+    </div>
+  </div>
+{/if}
