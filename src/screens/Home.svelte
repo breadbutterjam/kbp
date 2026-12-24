@@ -42,13 +42,13 @@
 
   const open = $derived(data.games.filter((g) => !done(g) && !locked(g, now)));
   const playing = $derived(data.games.filter((g) => !done(g) && locked(g, now)));
-  const settled = $derived(data.games.filter(done).reverse().slice(0, 10));
+  // only games this player joined, so the list stays theirs
+  const settled = $derived(data.games.filter((g) => done(g) && g.contests.some((c) => c.entry)).reverse().slice(0, 10));
   const upTo = (g) => g.contests.filter((c) => c.status === 'open').reduce((s, c) => s + c.prize, 0);
   const wonIn = (g) => g.contests.filter((c) => c.entry && c.status === 'settled').reduce((s, c) => s + c.entry.payout, 0);
 
   function outcome(g) {
     const mine = g.contests.filter((c) => c.entry);
-    if (!mine.length) return 'You sat this one out';
     if (wonIn(g)) return 'Settled';
     const refunded = mine.filter((c) => c.status === 'refunded').reduce((s, c) => s + c.entry.payout, 0);
     return refunded ? `${refunded} beans refunded` : 'No win this time';
