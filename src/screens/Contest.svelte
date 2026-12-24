@@ -1,12 +1,15 @@
 <script>
   import { untrack } from 'svelte';
   import Tower from '../Tower.svelte';
+  import Rules from '../Rules.svelte';
   import { db, ok, when, locked } from '../lib.js';
   let { game, contest, data, now, go, act } = $props();
 
   // start from what is already saved, then keep the player's taps
   let picks = $state(untrack(() => Object.fromEntries(contest.questions.map((q) => [q.id, data.picks[q.id]]))));
   let busy = $state(false);
+  let rules = $state(false);
+  const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
   const entry = $derived(contest.entry);
   const shut = $derived(locked(game, now) || contest.status !== 'open');
@@ -39,13 +42,20 @@
     {#if entry}
       {#if entry.payout > 0}<Tower size={220} />{/if}
       <div style="text-align: center">
-        <p style="font-size: 20px; font-weight: 300">{entry.payout > 0 ? 'You reached the top' : 'Not this climb'}</p>
+        {#if contest.questions.length > 1 && entry.place}
+          <p class="badge">{entry.tied > 1 ? 'Joint ' : ''}{ordinal(entry.place)} place</p>
+        {/if}
+        <p style="font-size: 20px; font-weight: 300">{entry.payout > 0 ? (entry.place > 1 ? 'You made the top three' : 'You reached the top') : 'Not this climb'}</p>
         <div class="win" style="font-size: 80px; font-weight: 300; line-height: 1.1">{entry.payout > 0 ? '+' + entry.payout : `${right}/${contest.questions.length}`}</div>
         <p class="muted">{entry.payout > 0 ? `your share of the ${contest.prize} bean prize` : 'right'}</p>
+        {#if contest.questions.length > 1}
+          <p class="muted">{entry.payout > 0 ? `${right} of ${contest.questions.length} right` : entry.place ? 'The top three places win' : ''}{entry.tied > 1 ? ` · ${entry.tied} players tied` : ''}</p>
+        {/if}
       </div>
     {:else}
       <h1>The answers</h1>
     {/if}
+    <button class="link" onclick={() => (rules = true)}>How winnings work</button>
     {#each contest.questions as q (q.id)}
       {@const mine = data.picks[q.id]}
       {@const hit = entry && mine === q.correct}
@@ -61,7 +71,8 @@
       <h1>{contest.title}</h1>
       <p class="muted">{game.title} · {shut ? 'locked' : `locks ${when(game.locks_at)}`}</p>
     </div>
-    <div class="between" style="font-size: 14px"><span>{contest.fee} beans to join</span><span class="win">{contest.prize} beans to win</span></div>
+    <div class="between" style="font-size: 14px"><span>{contest.fee} beans to join</span><button class="prize win" onclick={() => (rules = true)} aria-label="{contest.prize} beans to win. How winnings work">{contest.prize} beans to win
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v6M12 7.5v.01"></path></svg></button></div>
     <div class="questions">
     {#each contest.questions as q (q.id)}
       <fieldset>
@@ -85,6 +96,8 @@
   {/if}
 </main>
 
+{#if rules}<Rules {contest} close={() => (rules = false)} />{/if}
+
 <style>
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend { padding: 0 0 14px; font-size: 18px; font-weight: 500; line-height: 1.35; }
@@ -94,5 +107,7 @@
   .options .chip { overflow-wrap: anywhere; }
   .options .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .card { gap: 6px; }
+  .prize { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0; padding: 0; background: none; font-size: 14px; }
+  .badge { display: inline-block; margin-bottom: 8px; padding: 4px 14px; border-radius: 20px; background: var(--win); color: var(--ink); font-weight: 600; }
   .hit { background: var(--correct); color: var(--ink); }
 </style>

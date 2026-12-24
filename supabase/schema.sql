@@ -14,7 +14,8 @@ create table public.players (
   is_admin     boolean not null default false,
   streak       integer not null default 0,
   last_checkin date,
-  seen_howto   boolean not null default false
+  seen_howto   boolean not null default false,
+  asked_at     timestamptz       -- set while a request for more beans is waiting
 );
 
 create table public.games (
@@ -50,6 +51,8 @@ create table public.entries (
   player_id  uuid   not null references public.players(id) on delete cascade,
   score      integer,
   payout     integer,
+  place      integer,          -- finishing place; empty if nothing was right
+  tied       integer,          -- how many players share that place
   primary key (contest_id, player_id)
 );
 
@@ -285,8 +288,12 @@ end $$;
 
 -- The one place that decides who gets what. answers = {"<question id>": position}
 -- Highest score shares the prize; any remainder is not paid. Nobody scoring means no prize.
+-- Ranked by right answers. 1st, 2nd and 3rd place share the prize 60/30/10.
+-- Tied players pool the places they cover and split them. If fewer than three
+-- places are filled, the shares scale up so the whole prize is paid.
+-- Nothing right means no place and no payout.
 create function public.payout_table(p_contest bigint, p_answers jsonb)
-returns table (player_id uuid, score integer, payout integer)
+returns table (player_id uuid, score integer, payout integer, place integer, tied integer)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
@@ -302,25 +309,35 @@ begin
     left join public.picks p on p.contest_id = e.contest_id and p.player_id = e.player_id
     where e.contest_id = p_contest
     group by e.player_id
-  ), top as (
-    select max(s.score) as best from s
+  ), r as (
+    select s.player_id, s.score,
+           case when s.score > 0 then (rank() over (order by s.score desc))::integer end as place,
+           (count(*) over (partition by s.score))::integer as tied
+    from s
   ), w as (
-    select count(*) as n from s, top where s.score = top.best and top.best > 0
+    select r.*, coalesce((select sum((array[60,30,10])[i])
+                          from generate_series(r.place, least(r.place + r.tied - 1, 3)) i), 0)::bigint as pooled
+    from r
+  ), t as (
+    select coalesce(sum((array[60,30,10])[i]), 0)::bigint as total
+    from generate_series(1, least((select count(*) from s where s.score > 0), 3)::integer) i
   )
-  select s.player_id, s.score,
-         case when top.best > 0 and s.score = top.best
-              then (select prize from public.contests where id = p_contest) / w.n::integer
-              else 0 end
-  from s, top, w;
+  select w.player_id, w.score,
+         case when w.pooled > 0
+              then ((select prize from public.contests where id = p_contest)::bigint * w.pooled / (w.tied * t.total))::integer
+              else 0 end,
+         w.place,
+         case when w.place is not null then w.tied end
+  from w, t;
 end $$;
 
 -- Look before you pay out. Shows nicknames and amounts, never the picks.
 create function public.admin_preview(p_contest bigint, p_answers jsonb)
-returns table (nickname text, score integer, payout integer)
+returns table (nickname text, score integer, payout integer, place integer)
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.require_admin();
-  return query select p.nickname, t.score, t.payout
+  return query select p.nickname, t.score, t.payout, t.place
     from public.payout_table(p_contest, p_answers) t join public.players p on p.id = t.player_id
     order by t.score desc, p.nickname;
 end $$;
@@ -336,7 +353,7 @@ begin
     raise exception 'Settle after the contest locks';
   end if;
   for r in select * from public.payout_table(p_contest, p_answers) loop
-    update public.entries e set score = r.score, payout = r.payout
+    update public.entries e set score = r.score, payout = r.payout, place = r.place, tied = r.tied
       where e.contest_id = c.id and e.player_id = r.player_id;
     if r.payout > 0 then
       update public.players set beans = beans + r.payout where id = r.player_id;
@@ -383,7 +400,7 @@ declare pid uuid;
 begin
   perform public.require_admin();
   if p_amount is null or p_amount <= 0 then raise exception 'Gift must be more than zero'; end if;
-  update public.players set beans = beans + p_amount where nickname = lower(trim(p_nickname)) returning id into pid;
+  update public.players set beans = beans + p_amount, asked_at = null where nickname = lower(trim(p_nickname)) returning id into pid;
   if pid is null then raise exception 'No player with that nickname'; end if;
   insert into public.ledger (player_id, amount, reason) values (pid, p_amount, 'gift');
 end $$;
@@ -400,6 +417,21 @@ begin
   delete from auth.sessions where user_id = pid;
 end $$;
 
+-- A player asking the admin for more beans. One open request at a time.
+create function public.request_beans() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.players set asked_at = now() where id = auth.uid() and asked_at is null;
+  if not found then raise exception 'You have already asked'; end if;
+end $$;
+
+create function public.admin_dismiss_request(p_nickname text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.require_admin();
+  update public.players set asked_at = null where nickname = lower(trim(p_nickname));
+end $$;
+
 -- ---------- who may call what ----------
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function
@@ -408,7 +440,8 @@ grant execute on function
   public.admin_create_game(jsonb), public.admin_update_game(bigint, jsonb), public.admin_preview(bigint, jsonb),
   public.admin_settle(bigint, jsonb), public.admin_refund(bigint),
   public.admin_gift(text, integer), public.admin_reset_pin(text, text),
-  public.admin_get_invite(), public.admin_set_invite(text)
+  public.admin_get_invite(), public.admin_set_invite(text),
+  public.request_beans(), public.admin_dismiss_request(text)
 to authenticated;
 
 commit;

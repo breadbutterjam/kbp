@@ -14,14 +14,15 @@ export async function ok(request) {
 export async function loadAll(userId) {
   const [me, games, picks] = await Promise.all([
     ok(db.from('players').select('*').eq('id', userId).single()),
-    ok(db.from('games').select('*, contests(*, questions(*), entries(score, payout))').order('locks_at')),
+    ok(db.from('games').select('*, contests(*, questions(*), entries(score, payout, place, tied))').order('locks_at')),
     ok(db.from('picks').select('question_id, choice'))
   ]);
   for (const g of games) {
     g.contests.sort((a, b) => a.id - b.id);
     for (const c of g.contests) { c.questions.sort((a, b) => a.id - b.id); c.entry = c.entries[0]; }
   }
-  return { me, games, picks: Object.fromEntries(picks.map((p) => [p.question_id, p.choice])) };
+  const asks = me.is_admin ? (await ok(db.from('players').select('id').not('asked_at', 'is', null))).length : 0;
+  return { me, games, asks, picks: Object.fromEntries(picks.map((p) => [p.question_id, p.choice])) };
 }
 
 export const locked = (g, now) => new Date(g.locks_at).getTime() <= now;

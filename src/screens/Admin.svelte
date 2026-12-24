@@ -4,7 +4,11 @@
 
   let answers = $state({});
   let preview = $state({});
-  let nick = $state(''), amount = $state(100);
+  let players = $state([]);
+  let giving = $state(''), amount = $state(100);
+  const loadPlayers = () => ok(db.from('players').select('nickname, beans, asked_at').order('nickname'))
+    .then((rows) => (players = rows.sort((a, b) => !!b.asked_at - !!a.asked_at))).catch((e) => say(e.message));
+  loadPlayers();
   let pinNick = $state(''), pin = $state('');
   let invite = $state('');
 
@@ -25,7 +29,10 @@
   }
   async function gift(e) {
     e.preventDefault();
-    if (await act(() => ok(db.rpc('admin_gift', { p_nickname: nick, p_amount: amount })), 'Gift sent')) nick = '';
+    if (await act(() => ok(db.rpc('admin_gift', { p_nickname: giving, p_amount: amount })), 'Gift sent')) { giving = ''; await loadPlayers(); }
+  }
+  async function dismiss(nickname) {
+    if (await act(() => ok(db.rpc('admin_dismiss_request', { p_nickname: nickname })), 'Request dismissed')) await loadPlayers();
   }
   async function reset(e) {
     e.preventDefault();
@@ -70,7 +77,7 @@
         {/each}
         {#if preview[c.id]}
           {#each preview[c.id] as row}
-            <div class="between"><span>{row.nickname}</span><span class="muted">{row.score} right</span><strong>{row.payout} beans</strong></div>
+            <div class="between"><span>{row.nickname}</span><span class="muted">{row.place ? `#${row.place} · ` : ''}{row.score} right</span><strong>{row.payout} beans</strong></div>
           {:else}<p class="muted">Nobody joined.</p>{/each}
           {#if preview[c.id].every((r) => !r.payout)}<p class="win">Nobody got one right: no prize is paid.</p>{/if}
           <button class="primary" style="min-height: 48px" onclick={() => settle(c)}>Confirm and pay out</button>
@@ -82,12 +89,29 @@
     </section>
   {:else}<p class="muted">Nothing waiting.</p>{/each}
 
-  <form class="card" onsubmit={gift}>
-    <strong>Gift beans</strong>
-    <label class="field">Nickname<input bind:value={nick} required autocapitalize="none"></label>
-    <label class="field">Beans<input type="number" min="1" bind:value={amount} required></label>
-    <button class="soft">Send gift</button>
-  </form>
+  <h2>Players · {players.length}</h2>
+  <div class="card">
+    {#each players as p (p.nickname)}
+      <div>
+        <div class="between">
+          <span style="min-width: 0; overflow-wrap: anywhere">{p.nickname}{#if p.asked_at}<span class="win" style="display: block; font-size: 13px">Asked for beans</span>{/if}</span>
+          <span class="row" style="gap: 12px">
+            <strong>{p.beans.toLocaleString('en-IN')}</strong>
+            <button class="soft" style="min-height: 44px" aria-expanded={giving === p.nickname}
+              onclick={() => (giving = giving === p.nickname ? '' : p.nickname)}>Give</button>
+          </span>
+        </div>
+        {#if giving === p.nickname}
+          <form class="row" style="margin-top: 8px" onsubmit={gift}>
+            <input type="number" min="1" bind:value={amount} required aria-label="Beans to give {p.nickname}">
+            <button class="soft">Send</button>
+          </form>
+        {/if}
+        {#if p.asked_at}<button class="link" style="color: var(--muted)" onclick={() => dismiss(p.nickname)}>Dismiss request</button>{/if}
+      </div>
+    {/each}
+  </div>
+
   <form class="card" onsubmit={reset}>
     <strong>Reset a PIN</strong>
     <label class="field">Nickname<input bind:value={pinNick} required autocapitalize="none"></label>

@@ -68,7 +68,7 @@
         {#if contests.length > 1}<button type="button" class="link" onclick={() => remove(ci)}>Remove</button>{/if}</div>
       <label class="field">Contest name<input bind:value={c.title} required></label>
       <label class="field">Beans to join<input type="number" min="0" step="1" bind:value={c.fee} required disabled={c.players > 0}></label>
-      <label class="field">Prize, split between winners<input type="number" min="0" step="1" bind:value={c.prize} required></label>
+      <label class="field">Prize, shared by the top finishers<input type="number" min="0" step="1" bind:value={c.prize} required></label>
       {#if c.players > 0}<p class="muted">{c.players} joined, so the questions and fee are fixed. To change them, remove this contest and add a new one.</p>{/if}
       <fieldset disabled={c.players > 0}>
       {#each c.questions as q, qi}
