@@ -1,5 +1,7 @@
 <script>
   import { when, locked } from '../lib.js';
+  import { ordinal } from '../place.js';
+  import Bean from '../Bean.svelte';
   let { game, data, now, go } = $props();
   let about = $state(false);
   const isLocked = $derived(locked(game, now));
@@ -24,13 +26,29 @@
     <p class="muted">{isLocked ? 'Locked' : `Everything locks ${when(game.locks_at)}`}</p>
   </div>
   {#each game.contests as c (c.id)}
+    {@const settled = c.status === 'settled'}
     <section class="card">
       <div class="between" style="align-items: flex-start">
-        <div>
-          <div style="font-size: 20px; font-weight: 500">{c.title}</div>
-          <p class="muted" style="font-size: 13px">{c.questions.length} question{c.questions.length > 1 ? 's' : ''} · {c.fee} beans to join</p>
+        <div style="min-width: 0">
+          <div style="font-size: 20px; font-weight: 500; overflow-wrap: anywhere">
+            {c.title}{#if settled && c.entry?.place}<span class="win place">{ordinal(c.entry.place)}</span>{/if}
+          </div>
+          <p class="muted" style="font-size: 13px">
+            {#if settled && c.entry}
+              {c.fee} beans to join · {c.entry.score} of {c.questions.length} correct guess{c.questions.length > 1 ? 'es' : ''}
+            {:else}
+              {c.questions.length} question{c.questions.length > 1 ? 's' : ''} · {c.fee} beans to join
+            {/if}
+          </p>
         </div>
-        <div style="text-align: right"><div class="win" style="font-size: 26px; font-weight: 300">{c.prize}</div><div class="muted" style="font-size: 13px">beans to win</div></div>
+        {#if !settled}
+          <div style="text-align: right"><div class="win" style="font-size: 26px; font-weight: 300">{c.prize}</div><div class="muted" style="font-size: 13px">beans to win</div></div>
+        {:else if c.entry?.payout > 0}
+          <div class="won">
+            <span class="muted" style="font-size: 11px; padding-left: 2px">you won</span>
+            <span style="display: flex; align-items: center; gap: 2px"><Bean /><strong class="win">{c.entry.payout.toLocaleString('en-IN')}</strong></span>
+          </div>
+        {/if}
       </div>
       <button class="primary" style="min-height: 48px; font-size: 15px; {c.entry ? 'background: var(--selected)' : ''}"
         disabled={c.status === 'refunded' || (isLocked && !c.entry && c.status === 'open')}
@@ -51,5 +69,7 @@
 {/if}
 
 <style>
+  .place { margin-left: 10px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+  .won { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
   .info { width: 44px; height: 44px; display: grid; place-items: center; background: none; color: var(--muted); border-radius: 22px; }
 </style>
