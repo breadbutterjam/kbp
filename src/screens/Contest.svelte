@@ -62,16 +62,18 @@
       <p class="muted">{game.title} · {shut ? 'locked' : `locks ${when(game.locks_at)}`}</p>
     </div>
     <div class="between" style="font-size: 14px"><span>{contest.fee} beans to join</span><span class="win">{contest.prize} beans to win</span></div>
+    <div class="questions">
     {#each contest.questions as q (q.id)}
       <fieldset>
         <legend>{q.prompt}</legend>
-        <div class="chips">
+        <div class="options">
           {#each q.options as option, i}
             <button class="chip" aria-pressed={picks[q.id] === i} disabled={shut} onclick={() => (picks[q.id] = i)}>{option}</button>
           {/each}
         </div>
       </fieldset>
     {/each}
+    </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
       {#if shut}
         <p class="muted" style="text-align: center">{entry ? 'Your picks are locked in. Results come after it ends.' : 'This contest has closed.'}</p>
@@ -85,7 +87,12 @@
 
 <style>
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend { padding: 0 0 10px; font-size: 18px; font-weight: 500; }
+  legend { padding: 0 0 14px; font-size: 18px; font-weight: 500; line-height: 1.35; }
+  .questions { display: flex; flex-direction: column; gap: 40px; margin: 14px 0 28px; }
+  /* two to a row; a lone last option takes the whole row */
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .options .chip { overflow-wrap: anywhere; }
+  .options .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .card { gap: 6px; }
   .hit { background: var(--correct); color: var(--ink); }
 </style>

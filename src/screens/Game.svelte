@@ -15,7 +15,9 @@
 <main class="screen">
   <div class="between">
     <button class="round" aria-label="Back" onclick={() => go('')}>←</button>
-    <button class="round" aria-label="About this game" onclick={() => (about = true)}>i</button>
+    <button class="info" aria-label="About this game" onclick={() => (about = true)}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
+    </button>
   </div>
   <div>
     <h1>{game.title}</h1>
@@ -47,3 +49,7 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .info { width: 44px; height: 44px; display: grid; place-items: center; background: none; color: var(--muted); border-radius: 22px; }
+</style>
