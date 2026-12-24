@@ -41,7 +41,7 @@
       <div style="text-align: center">
         <p style="font-size: 20px; font-weight: 300">{entry.payout > 0 ? 'You reached the top' : 'Not this climb'}</p>
         <div class="win" style="font-size: 80px; font-weight: 300; line-height: 1.1">{entry.payout > 0 ? '+' + entry.payout : `${right}/${contest.questions.length}`}</div>
-        <p class="muted">{entry.payout > 0 ? `beans from the ${contest.pool} pool` : 'right'}</p>
+        <p class="muted">{entry.payout > 0 ? `your share of the ${contest.prize} bean prize` : 'right'}</p>
       </div>
     {:else}
       <h1>The answers</h1>
@@ -61,7 +61,7 @@
       <h1>{contest.title}</h1>
       <p class="muted">{game.title} · {shut ? 'locked' : `locks ${when(game.locks_at)}`}</p>
     </div>
-    <div class="between" style="font-size: 14px"><span>{contest.fee} beans to join</span><span class="win">{contest.pool} beans in pool</span></div>
+    <div class="between" style="font-size: 14px"><span>{contest.fee} beans to join</span><span class="win">{contest.prize} beans to win</span></div>
     {#each contest.questions as q (q.id)}
       <fieldset>
         <legend>{q.prompt}</legend>

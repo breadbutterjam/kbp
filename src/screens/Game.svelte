@@ -6,7 +6,7 @@
 
   function label(c) {
     if (c.status === 'settled') return c.entry ? 'See my result' : 'See the answers';
-    if (c.status === 'refunded') return 'Abandoned';
+    if (c.status === 'refunded') return c.entry ? 'Cancelled · refunded' : 'Cancelled';
     if (c.entry) return 'Joined · view my picks';
     return isLocked ? 'Locked' : `Join for ${c.fee} beans`;
   }
@@ -28,7 +28,7 @@
           <div style="font-size: 20px; font-weight: 500">{c.title}</div>
           <p class="muted" style="font-size: 13px">{c.questions.length} question{c.questions.length > 1 ? 's' : ''} · {c.fee} beans to join</p>
         </div>
-        <div style="text-align: right"><div class="win" style="font-size: 26px; font-weight: 300">{c.pool}</div><div class="muted" style="font-size: 13px">in pool</div></div>
+        <div style="text-align: right"><div class="win" style="font-size: 26px; font-weight: 300">{c.prize}</div><div class="muted" style="font-size: 13px">beans to win</div></div>
       </div>
       <button class="primary" style="min-height: 48px; font-size: 15px; {c.entry ? 'background: var(--selected)' : ''}"
         disabled={c.status === 'refunded' || (isLocked && !c.entry && c.status === 'open')}

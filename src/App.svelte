@@ -6,7 +6,7 @@
   import Game from './screens/Game.svelte';
   import Contest from './screens/Contest.svelte';
   import Admin from './screens/Admin.svelte';
-  import NewGame from './screens/NewGame.svelte';
+  import GameForm from './screens/GameForm.svelte';
 
   let session = $state(undefined);
   let data = $state(null);
@@ -66,7 +66,9 @@
 {:else if page === 'admin' && data.me.is_admin}
   <Admin {data} {now} {go} {act} {say} />
 {:else if page === 'new' && data.me.is_admin}
-  <NewGame {go} {act} {say} />
+  <GameForm {now} {go} {act} {say} />
+{:else if page === 'edit' && data.me.is_admin && data.games.some((g) => g.id === id)}
+  {#key id}<GameForm game={data.games.find((g) => g.id === id)} {now} {go} {act} {say} />{/key}
 {:else if page === 'game' && game}
   {#key id}<Game {game} {data} {now} {go} />{/key}
 {:else if contest}
