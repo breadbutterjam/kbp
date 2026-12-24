@@ -21,7 +21,7 @@
 
   async function refresh() {
     if (!userId) return;
-    try { data = await loadAll(userId); error = ''; }
+    try { data = await loadAll(userId); now = Date.now(); error = ''; }
     catch (e) { error = e.message; }
   }
 

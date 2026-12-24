@@ -27,6 +27,10 @@
   function refund(c) {
     if (confirm(`Refund everyone in "${c.title}"? This can't be undone.`)) act(() => ok(db.rpc('admin_refund', { p_contest: c.id })), 'Refunded');
   }
+  function lockNow(g) {
+    if (confirm(`Lock "${g.title}" now? Players can't join or change picks after this, and it can't be undone.`))
+      act(() => ok(db.rpc('admin_lock_game', { p_game: g.id })), 'Locked. You can settle it below');
+  }
   async function gift(e) {
     e.preventDefault();
     if (await act(() => ok(db.rpc('admin_gift', { p_nickname: giving, p_amount: amount })), 'Gift sent')) { giving = ''; await loadPlayers(); }
@@ -52,7 +56,10 @@
   {#each games as g (g.id)}
     <div class="card between" style="flex-direction: row">
       <div style="min-width: 0"><div style="font-weight: 500">{g.title}</div><p class="muted">{locked(g, now) ? 'Locked' : `Locks ${when(g.locks_at)}`}</p></div>
-      <button class="soft" onclick={() => go('edit/' + g.id)}>Edit</button>
+      <span class="row">
+        {#if !locked(g, now)}<button class="soft" onclick={() => lockNow(g)}>Lock now</button>{/if}
+        <button class="soft" onclick={() => go('edit/' + g.id)}>Edit</button>
+      </span>
     </div>
   {:else}<p class="muted">No games yet.</p>{/each}
 

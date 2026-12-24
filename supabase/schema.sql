@@ -432,6 +432,16 @@ begin
   update public.players set asked_at = null where nickname = lower(trim(p_nickname));
 end $$;
 
+-- Lock a game by hand, ahead of its set time. There is no unlock.
+create function public.admin_lock_game(p_game bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.require_admin();
+  -- a few seconds back, so a phone with a slightly slow clock shows it locked too
+  update public.games set locks_at = now() - interval '5 seconds' where id = p_game and locks_at > now();
+  if not found then raise exception 'Already locked or not found'; end if;
+end $$;
+
 -- ---------- who may call what ----------
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function
@@ -441,7 +451,8 @@ grant execute on function
   public.admin_settle(bigint, jsonb), public.admin_refund(bigint),
   public.admin_gift(text, integer), public.admin_reset_pin(text, text),
   public.admin_get_invite(), public.admin_set_invite(text),
-  public.request_beans(), public.admin_dismiss_request(text)
+  public.request_beans(), public.admin_dismiss_request(text),
+  public.admin_lock_game(bigint)
 to authenticated;
 
 commit;

@@ -4,4 +4,4 @@
 4. Later: a public leaderboard.
 5. Icons or illustrations in How to play.
 
-Later: let the admin override the 60/30/10 prize split; icons and illustrations in "How winnings work".
+Later: let the admin override the 60/30/10 prize split; icons and illustrations in "How winnings work"
