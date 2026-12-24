@@ -1,5 +1,5 @@
 <script>
-  import Tower from '../Tower.svelte';
+  import Lookout from '../Lookout.svelte';
   import { db, emailFor } from '../lib.js';
 
   let joining = $state(false);
@@ -26,7 +26,7 @@
 </script>
 
 <main class="screen">
-  <div style="margin-top: 8px; display: flex; justify-content: center"><Tower size={joining ? 150 : 232} /></div>
+  <div style="margin-top: 8px; display: flex; justify-content: center"><Lookout size={joining ? 230 : 342} /></div>
   <div style="text-align: center">
     <h1 style="font-size: 56px; letter-spacing: 4px">KBP</h1>
     <p class="muted" style="font-size: 16px">Call it before it happens.</p>
