@@ -8,7 +8,7 @@
     if (c.status === 'settled') return c.entry ? 'See my result' : 'See the answers';
     if (c.status === 'refunded') return c.entry ? 'Cancelled · refunded' : 'Cancelled';
     if (c.entry) return 'Joined · view my picks';
-    return isLocked ? 'Locked' : `Join for ${c.fee} beans`;
+    return isLocked ? 'Locked' : 'View contest';
   }
 </script>
 

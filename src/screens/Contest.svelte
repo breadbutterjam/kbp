@@ -19,8 +19,15 @@
 
   const cta = $derived(
     left ? `${left} pick${left > 1 ? 's' : ''} to go`
-    : !entry ? `Join for ${contest.fee} beans`
+    : !entry ? `Submit guess with ${contest.fee} beans`
     : changed ? 'Save changes' : 'Picks saved');
+
+  async function remove() {
+    if (!confirm(`Remove your guess? ${contest.fee} beans come back to you.`)) return;
+    busy = true;
+    if (await act(() => ok(db.rpc('leave_contest', { p_contest: contest.id })), `Guess removed. ${contest.fee} beans are back`)) picks = {};
+    busy = false;
+  }
 
   async function submit() {
     busy = true;
@@ -85,11 +92,12 @@
       </fieldset>
     {/each}
     </div>
-    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
       {#if shut}
         <p class="muted" style="text-align: center">{entry ? 'Your picks are locked in. Results come after it ends.' : 'This contest has closed.'}</p>
       {:else}
         <button class="primary" disabled={busy || left > 0 || (entry && !changed)} onclick={submit}>{cta}</button>
+        {#if entry}<button class="link" style="color: var(--muted)" disabled={busy} onclick={remove}>Remove my guess</button>{/if}
         <p class="muted" style="text-align: center; font-size: 13px">Only you can see your picks</p>
       {/if}
     </div>
