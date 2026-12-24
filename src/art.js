@@ -1,0 +1,9 @@
+// Built-in game artworks. To add one: give it a key, a label, a tile colour and 52x52 SVG shapes.
+export const ART = {
+  cricket: ['Cricket', '#4E9491', '<g transform="rotate(40 24 27)"><rect x="21.5" y="7" width="5" height="13" rx="2" fill="#2E2A4F"/><rect x="18.5" y="18" width="11" height="27" rx="4" fill="#F0CB8A"/><rect x="24" y="18" width="5.5" height="27" rx="2.5" fill="#D9A55B"/></g><circle cx="38" cy="37" r="6.5" fill="#D9776A"/><path d="M33.5 33q6 3 9 8.5" stroke="#FFF8F0" stroke-width="1.3" fill="none"/>'],
+  football: ['Football', '#6A63A8', '<circle cx="26" cy="26" r="15" fill="#FFF8F0"/><path d="M26 19l7 5-3 8h-8l-3-8z" fill="#2E2A4F"/><path d="M26 19v-8M33 24l7-3M30 32l5 7M22 32l-5 7M19 24l-7-3" stroke="#2E2A4F" stroke-width="1.6"/>'],
+  tennis: ['Tennis', '#D9776A', '<g transform="rotate(-35 24 24)"><ellipse cx="24" cy="19" rx="11" ry="13" fill="#F2A98F" stroke="#FFF8F0" stroke-width="3"/><path d="M19 9v20M24 7v24M29 9v20M14 15h20M14 22h20" stroke="#FFF8F0" stroke-width=".9"/><rect x="22" y="32" width="4" height="14" rx="2" fill="#2E2A4F"/></g><circle cx="39" cy="38" r="5.5" fill="#B5DCD1"/>'],
+  racing: ['Racing', '#B98545', '<rect x="13" y="10" width="3.5" height="33" rx="1.7" fill="#2E2A4F"/><path d="M16.5 12h24v18h-24z" fill="#FFF8F0"/><path d="M16.5 12h8v6h-8zM32.5 12h8v6h-8zM24.5 18h8v6h-8zM16.5 24h8v6h-8zM32.5 24h8v6h-8z" fill="#2E2A4F"/>'],
+  trophy: ['Trophy', '#454070', '<path d="M17 12h18v9a9 9 0 01-18 0z" fill="#F0CB8A"/><path d="M26 12h9v9a9 9 0 01-9 9z" fill="#D9A55B"/><path d="M17 15h-5q0 8 7 9M35 15h5q0 8-7 9" stroke="#F0CB8A" stroke-width="2.5" fill="none"/><path d="M24 29h4v7h-4z" fill="#D9A55B"/><path d="M18 36h16v5H18z" fill="#F7C9A8"/>'],
+  awards: ['Awards', '#B55A5F', '<path d="M26 9l5 11 12 1.5-9 8 2.5 12-10.5-6-10.5 6 2.5-12-9-8 12-1.5z" fill="#F7C9A8"/><path d="M26 9v26.5l-10.5 6 2.5-12-9-8 12-1.5z" fill="#FFF8F0" opacity=".45"/>']
+};

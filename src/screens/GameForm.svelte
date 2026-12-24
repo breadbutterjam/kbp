@@ -1,6 +1,8 @@
 <script>
   import { untrack } from 'svelte';
   import { db, ok, locked } from '../lib.js';
+  import Art from '../Art.svelte';
+  import { ART } from '../art.js';
   let { game = null, now, go, act, say } = $props();
 
   const question = () => ({ prompt: '', options: ['', ''] });
@@ -15,6 +17,7 @@
         id: c.id, title: c.title, fee: c.fee, prize: c.prize, players: c.players,
         questions: c.questions.map((q) => ({ prompt: q.prompt, options: [...q.options] })) }))
     : [contest()]);
+  let art = $state(start?.art ?? '');
   let busy = $state(false);
 
   const shut = $derived(!!game && locked(game, now));
@@ -33,7 +36,7 @@
     e.preventDefault();
     if (moved && new Date(locks) <= new Date()) return say('Lock time must be in the future');
     busy = true;
-    const g = { title, info, locks_at: moved ? new Date(locks).toISOString() : game.locks_at };
+    const g = { title, info, art, locks_at: moved ? new Date(locks).toISOString() : game.locks_at };
     if (!frozen) g.contests = $state.snapshot(contests).map(({ players, ...c }) => c);
     const call = game ? () => db.rpc('admin_update_game', { p_game: game.id, g }) : () => db.rpc('admin_create_game', { g });
     if (await act(() => ok(call()), game ? 'Game updated' : 'Game published')) go('admin');
@@ -45,6 +48,15 @@
   <button type="button" class="round" aria-label="Back" onclick={() => go('admin')}>←</button>
   <h1>{game ? 'Edit game' : 'New game'}</h1>
   <label class="field">Game name<input bind:value={title} required></label>
+  <fieldset>
+    <legend class="muted">Artwork</legend>
+    <div class="arts">
+      <button type="button" class="art" aria-pressed={art === ''} onclick={() => (art = '')}><span class="none"></span>None</button>
+      {#each Object.entries(ART) as [key, [label]]}
+        <button type="button" class="art" aria-pressed={art === key} onclick={() => (art = key)}><Art name={key} />{label}</button>
+      {/each}
+    </div>
+  </fieldset>
   <label class="field">Locks at<input type="datetime-local" bind:value={locks} required disabled={settled}></label>
   <label class="field">About this game (shown under "i")<textarea bind:value={info}></textarea></label>
 
@@ -82,5 +94,10 @@
 
 <style>
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  legend { padding: 0 0 8px; }
+  .arts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .art { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border-radius: var(--radius-s); background: none; font-size: 13px; }
+  .art[aria-pressed="true"] { background: var(--selected); color: var(--ink); font-weight: 600; }
+  .none { width: 52px; height: 52px; border-radius: 15px; border: 2px dashed var(--muted); }
   input:disabled, fieldset:disabled { opacity: .55; }
 </style>

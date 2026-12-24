@@ -21,6 +21,7 @@ create table public.games (
   id         bigint generated always as identity primary key,
   title      text not null check (length(trim(title)) > 0),
   info       text not null default '',
+  art        text,                        -- name of a built-in artwork, or empty
   locks_at   timestamptz not null,
   created_at timestamptz not null default now()
 );
@@ -205,8 +206,8 @@ begin
   perform public.require_admin();
   if (g->>'locks_at')::timestamptz <= now() then raise exception 'Lock time must be in the future'; end if;
   if coalesce(jsonb_array_length(g->'contests'), 0) = 0 then raise exception 'Add a contest'; end if;
-  insert into public.games (title, info, locks_at)
-    values (g->>'title', coalesce(g->>'info',''), (g->>'locks_at')::timestamptz) returning id into gid;
+  insert into public.games (title, info, art, locks_at)
+    values (g->>'title', coalesce(g->>'info',''), nullif(g->>'art',''), (g->>'locks_at')::timestamptz) returning id into gid;
   for c in select * from jsonb_array_elements(g->'contests') loop
     if coalesce(jsonb_array_length(c->'questions'), 0) = 0 then raise exception 'Each contest needs a question'; end if;
     insert into public.contests (game_id, title, fee, prize)
@@ -243,7 +244,7 @@ begin
     end if;
     if new_lock <= now() then raise exception 'Lock time must be in the future'; end if;
   end if;
-  update public.games set title = g->>'title', info = coalesce(g->>'info', ''), locks_at = new_lock where id = p_game;
+  update public.games set title = g->>'title', info = coalesce(g->>'info', ''), art = nullif(g->>'art', ''), locks_at = new_lock where id = p_game;
 
   if g->'contests' is null then return; end if;
   if now() >= new_lock then raise exception 'The game has locked, so contests cannot change'; end if;

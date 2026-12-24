@@ -1,5 +1,6 @@
 <script>
   import { db, ok, when, soon, locked, done, indiaDay } from '../lib.js';
+  import Art from '../Art.svelte';
   let { data, now, go, act } = $props();
 
   const me = $derived(data.me);
@@ -12,28 +13,32 @@
   const open = $derived(data.games.filter((g) => !done(g) && !locked(g, now)));
   const playing = $derived(data.games.filter((g) => !done(g) && locked(g, now)));
   const settled = $derived(data.games.filter(done).reverse().slice(0, 10));
-  const colours = ['--teal', '--coral', '--gold'];
+  const upTo = (g) => g.contests.filter((c) => c.status === 'open').reduce((s, c) => s + c.prize, 0);
+  const wonIn = (g) => g.contests.filter((c) => c.entry && c.status === 'settled').reduce((s, c) => s + c.entry.payout, 0);
 
   function outcome(g) {
     const mine = g.contests.filter((c) => c.entry);
-    if (!mine.length) return 'you sat this one out';
+    if (!mine.length) return 'You sat this one out';
+    if (wonIn(g)) return 'Settled';
     const refunded = mine.filter((c) => c.status === 'refunded').reduce((s, c) => s + c.entry.payout, 0);
-    const won = mine.filter((c) => c.status === 'settled').reduce((s, c) => s + c.entry.payout, 0);
-    if (won) return `you won ${won} beans`;
-    return refunded ? `${refunded} beans refunded` : 'no win this time';
+    return refunded ? `${refunded} beans refunded` : 'No win this time';
   }
 </script>
 
-{#snippet tile(g, sub, badge)}
+{#snippet tile(g, sub, label, beans, timer)}
   <button class="card game" onclick={() => go('game/' + g.id)}>
-    <span class="swatch" style="background: var({colours[g.id % 3]})"></span>
-    <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+    <Art name={g.art} />
+    <span class="text">
       <span style="font-size: 18px; font-weight: 500; overflow-wrap: anywhere">{g.title}</span>
-      <span class="muted" style="font-size: 13px">{sub}</span>
+      <span class="muted" style="font-size: 13px">{sub}{#if timer}<strong class="win"> · {timer}</strong>{/if}</span>
     </span>
-    {#if badge}
-      <span class="badge">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>{badge}
+    {#if beans}
+      <span class="prize">
+        <span class="muted" style="font-size: 11px; padding-left: 2px">{label}</span>
+        <span style="display: flex; align-items: center; gap: 2px">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(35 12 12)"><ellipse cx="12" cy="12" rx="7.5" ry="10.5" style="fill: var(--gold)" /><path d="M12 2c-5 6 5 13 0 20" style="stroke: var(--bg)" stroke-width="2" fill="none" /></g></svg>
+          <strong class="win">{beans.toLocaleString('en-IN')}</strong>
+        </span>
       </span>
     {/if}
   </button>
@@ -57,7 +62,7 @@
 
   <h2>Open games</h2>
   {#each open as g (g.id)}
-    {@render tile(g, `Locks ${when(g.locks_at)} · ${g.contests.length} contest${g.contests.length > 1 ? 's' : ''}`, soon(g.locks_at, now))}
+    {@render tile(g, `Locks ${when(g.locks_at)}`, 'win up to', upTo(g), soon(g.locks_at, now))}
   {:else}<p class="muted">Nothing open right now.</p>{/each}
 
   {#if playing.length}
@@ -66,7 +71,7 @@
   {/if}
   {#if settled.length}
     <h2>Settled</h2>
-    {#each settled as g (g.id)}{@render tile(g, outcome(g))}{/each}
+    {#each settled as g (g.id)}{@render tile(g, outcome(g), 'you won', wonIn(g))}{/each}
   {/if}
 
   <div style="margin-top: auto; display: flex; justify-content: center; flex-wrap: wrap; gap: 16px">
@@ -77,9 +82,9 @@
 </main>
 
 <style>
-  .game { position: relative; flex-direction: row; align-items: center; text-align: left; padding: 16px; width: 100%; }
-  .swatch { width: 44px; height: 44px; border-radius: var(--radius-s); flex-shrink: 0; }
-  .badge { position: absolute; top: 10px; right: 14px; display: flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 600; color: var(--win); }
+  .game { flex-direction: row; align-items: center; text-align: left; padding: 14px 16px; width: 100%; }
+  .text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+  .prize { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
   .day { flex: 1; height: 36px; border-radius: 10px; background: var(--control); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
   .day.on { background: var(--selected); color: var(--ink); }
 </style>
